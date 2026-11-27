@@ -135,7 +135,7 @@ public String receiveMessage(@RequestParam Map<String, String> params,
     JSONObject bodyJson = JSON.parseObject(body);
     String encrypt = bodyJson.getString("Encrypt");
 
-    // 官方示例：验 msg_signature + AES-256-CBC 解密 + appid 校验
+    // 验签与解密
     String plainMsg;
     try {
         plainMsg = buildCrypt().decryptMsg(msgSignature, timestamp, nonce, encrypt);
