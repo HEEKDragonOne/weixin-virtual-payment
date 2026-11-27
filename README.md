@@ -56,8 +56,98 @@ API 的 **支付签名 `pay_sig`**、**用户态签名 `signature`**，以及消
 <a id="useDemo"></a>
 
 ### 使用
+
+#### payData构造
+
 ```java
-xxxxx
+Map<String, Object> signDataMap = new HashMap<>();
+signDataMap.put("offerId", offerId);
+signDataMap.put("buyQuantity", buyQuantity);
+signDataMap.put("env", env);
+signDataMap.put("currencyType", "CNY");
+signDataMap.put("productId", productId);
+signDataMap.put("goodsPrice", goodsPrice);
+signDataMap.put("outTradeNo", outTradeNo);
+signDataMap.put("attach", attach);
+String signData = JSONObject.toJSONString(signDataMap);
+
+String paySig = VirtualPaymentUtils.calcPaySig("requestVirtualPayment", signData, appKey); // 虚拟支付基础配置中对应环境的 AppKey
+Striing signature = VirtualPaymentUtils.calcSignature(signData, session_key); // 小程序登录 code2Session 返回的 session_key
+```
+
+#### 接收消息推送
+
+在微信后台保存时，微信官方会调该接口进行验证。（非实际用户支付后的回调） 测试回调：
+
+```java
+/**
+ * 构建官方加解密实例（token / encodingAesKey / appId 均取自配置）
+ *
+ */
+private WXBizMsgCrypt buildCrypt() throws AesException {
+    return new WXBizMsgCrypt(weChatProperties.getToken(), weChatProperties.getEncodingAesKey(), weChatProperties.getAppId());
+}
+
+/**
+ * GET：URL 验证（微信后台「提交配置」时发起）
+ *
+ * <p>协议：signature = sha1(sort(token, timestamp, nonce))，验签通过后原样返回 echostr
+ */
+@GetMapping("/callback")
+public String validateUrl(@RequestParam("signature") String signature,
+                          @RequestParam("timestamp") String timestamp,
+                          @RequestParam("nonce") String nonce,
+                          @RequestParam("echostr") String echostr) {
+    try {
+        if (buildCrypt().verifyUrl(signature, timestamp, nonce)) {
+            // 验签通过，原样返回 echostr 
+            return echostr;
+        }
+        // 验签失败 
+    } catch (AesException e) {
+        // 异常 
+    }
+    // 返回空串而非异常，避免微信侧一直重试
+    return "";
+}
+```
+
+实际回调（用户成功支付后的回调）：
+
+```java
+/**
+ * POST：安全模式消息推送（支付成功后微信主动回调发货）
+ *
+ * <p>URL 参数：signature / timestamp / nonce / msg_signature / encrypt_type=aes（安全模式下）
+ * 消息体：{"ToUserName":"xxx", "Encrypt":"密文"}（MP 后台「数据格式」须选 JSON）
+ * 回包：直接返回纯文本 "success"
+ */
+@PostMapping("/callback")
+public String receiveMessage(@RequestParam Map<String, String> params,
+                             @RequestBody String body) {
+    String timestamp = params.get("timestamp");
+    String nonce = params.get("nonce");
+    String msgSignature = params.get("msg_signature");
+    String encryptType = params.get("encrypt_type");
+
+    // 仅支持 JSON 数据格式（MP 后台「数据格式」须选 JSON），
+    // 包体格式不符会解析异常，微信侧会自动重试
+    JSONObject bodyJson = JSON.parseObject(body);
+    String encrypt = bodyJson.getString("Encrypt");
+
+    // 官方示例：验 msg_signature + AES-256-CBC 解密 + appid 校验
+    String plainMsg;
+    try {
+        plainMsg = buildCrypt().decryptMsg(msgSignature, timestamp, nonce, encrypt);
+    } catch (AesException e) {
+        return "error";
+    }
+    // 解密后明文： plainMsg
+    JSONObject msg = JSON.parseObject(plainMsg);
+    String event = msg.getString("Event");
+    // 其他处理逻辑......
+    return "success";
+}
 ```
 
 <a id="modules"></a>
