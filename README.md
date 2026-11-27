@@ -131,7 +131,6 @@ public String receiveMessage(@RequestParam Map<String, String> params,
     String encryptType = params.get("encrypt_type");
 
     // 仅支持 JSON 数据格式（MP 后台「数据格式」须选 JSON），
-    // 包体格式不符会解析异常，微信侧会自动重试
     JSONObject bodyJson = JSON.parseObject(body);
     String encrypt = bodyJson.getString("Encrypt");
 
