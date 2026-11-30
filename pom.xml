@@ -7,6 +7,9 @@
     <groupId>com.tothefor.maven</groupId>
     <artifactId>weixin-virtual-payment</artifactId>
     <version>1.0.0.RELEASE</version>
+
+    <name>weixin-virtual-payment</name>
+    <description>个人开发者的微信虚拟支付（虚拟商品）Java SDK 与工具库</description>
     <url>https://github.com/HEEKDragonOne/weixin-virtual-payment</url>
     <licenses>
         <license>
