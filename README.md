@@ -45,11 +45,10 @@ API 的 **支付签名 `pay_sig`**、**用户态签名 `signature`**，以及消
 ### 引入依赖
 
 ```xml
-
 <dependency>
-    <groupId>com.tothefor.maven</groupId>
-    <artifactId>weixin-virtual-payment</artifactId>
-    <version>1.0.0</version>
+  <groupId>com.tothefor.maven</groupId>
+  <artifactId>weixin-virtual-payment</artifactId>
+  <version>1.0.0.RELEASE</version>
 </dependency>
 ```
 
